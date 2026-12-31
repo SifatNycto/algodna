@@ -3,12 +3,17 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark light">
+    <meta name="color-scheme" content="light dark">
     <title>ALGO DNA | {% block title %}Your problem-solving profile{% endblock %}</title>
     <script>
         (function () {
             var saved = localStorage.getItem("algo-dna-theme");
-            var theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            var theme = (saved === "light" || saved === "dark")
+                ? saved
+                : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            if (saved && saved !== theme) {
+                localStorage.setItem("algo-dna-theme", theme);
+            }
             document.documentElement.setAttribute("data-theme", theme);
         })();
     </script>
@@ -18,43 +23,63 @@
     <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
 </head>
 <body>
-<nav class="navbar navbar-expand-lg navbar-dark app-nav">
+<nav class="navbar navbar-expand-lg app-nav">
     <div class="container">
-        <a class="navbar-brand" href="{{ url_for('index') }}"><span class="brand-mark">A</span> ALGO<span class="brand-accent">DNA</span></a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+        <a class="navbar-brand" href="{{ url_for('index') }}"><span class="brand-mark">A</span>ALGO<span class="brand-accent">DNA</span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
         <div class="collapse navbar-collapse" id="nav">
             {% if session.get("user_id") %}
             <div class="navbar-nav ms-auto align-items-lg-center">
-                <a class="nav-link" href="{{ url_for('index') }}">Dashboard</a>
-                <a class="nav-link" href="{{ url_for('log_attempt') }}">Log practice</a>
-                <a class="nav-link" href="{{ url_for('insights') }}">Insights</a>
-                <a class="nav-link" href="{{ url_for('roadmap') }}">My roadmap</a>
-                <span class="nav-user">{{ session.get("username") }}</span>
-                <button class="theme-toggle" type="button" aria-label="Change theme" title="Change theme">
-                    <span class="theme-toggle-icon" aria-hidden="true">◐</span>
-                    <span class="theme-toggle-label">Theme</span>
+                <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Dashboard</a>
+                <a class="nav-link {% if request.endpoint == 'log_attempt' %}active{% endif %}" href="{{ url_for('log_attempt') }}">Log practice</a>
+                <a class="nav-link {% if request.endpoint == 'insights' %}active{% endif %}" href="{{ url_for('insights') }}">Insights</a>
+                <a class="nav-link {% if request.endpoint == 'roadmap' %}active{% endif %}" href="{{ url_for('roadmap') }}">My roadmap</a>
+                <a class="nav-profile-link {% if request.endpoint in ['profile', 'edit_profile'] %}active{% endif %}" href="{{ url_for('profile') }}" aria-label="Your profile">
+                    {% if session.get("has_avatar") %}
+                    <img class="nav-avatar" src="{{ url_for('profile_avatar') }}" alt="">
+                    {% else %}
+                    <span class="nav-avatar nav-avatar-fallback" aria-hidden="true">{{ (session.get("display_name") or session.get("username", "?"))[:1]|upper }}</span>
+                    {% endif %}
+                    <span>Profile</span>
+                </a>
+                <button class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Toggle dark mode" title="Toggle light / dark mode">
+                    <span class="theme-switch-icon sun" aria-hidden="true">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    </span>
+                    <span class="theme-switch-icon moon" aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </span>
+                    <span class="theme-switch-thumb" aria-hidden="true"></span>
                 </button>
-                <a class="btn btn-sm btn-outline-light ms-lg-2" href="{{ url_for('logout') }}">Log out</a>
+                <a class="btn btn-sm btn-logout ms-lg-1" href="{{ url_for('logout') }}">Log out</a>
             </div>
             {% else %}
-            <div class="navbar-nav ms-auto">
-                <button class="theme-toggle" type="button" aria-label="Change theme" title="Change theme">
-                    <span class="theme-toggle-icon" aria-hidden="true">◐</span>
-                    <span class="theme-toggle-label">Theme</span>
+            <div class="navbar-nav ms-auto align-items-lg-center">
+                <button class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Toggle dark mode" title="Toggle light / dark mode">
+                    <span class="theme-switch-icon sun" aria-hidden="true">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    </span>
+                    <span class="theme-switch-icon moon" aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </span>
+                    <span class="theme-switch-thumb" aria-hidden="true"></span>
                 </button>
-                <a class="nav-link" href="{{ url_for('login') }}">Log in</a>
+                <a class="nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">Log in</a>
                 <a class="btn btn-sm btn-primary ms-lg-2" href="{{ url_for('register') }}">Create profile</a>
             </div>
             {% endif %}
         </div>
     </div>
 </nav>
-<main class="container page-wrap">
+<main class="container page-wrap {% block main_class %}{% endblock %}">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
           <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-            {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
           </div>
         {% endfor %}
       {% endif %}
@@ -65,29 +90,27 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     (function () {
-        var order = ["light", "dark", "ocean"];
         var root = document.documentElement;
-        var buttons = document.querySelectorAll(".theme-toggle");
-        function syncThemeControls() {
-            var theme = root.getAttribute("data-theme") || "dark";
-            buttons.forEach(function (button) {
-                button.dataset.theme = theme;
-                button.setAttribute("aria-label", "Theme: " + theme + ". Activate to change theme");
-                var label = button.querySelector(".theme-toggle-label");
-                if (label) label.textContent = theme.charAt(0).toUpperCase() + theme.slice(1);
+        var switches = document.querySelectorAll(".theme-switch");
+        function syncSwitches() {
+            var isDark = root.getAttribute("data-theme") === "dark";
+            switches.forEach(function (btn) {
+                btn.setAttribute("aria-checked", isDark ? "true" : "false");
+                btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+                btn.setAttribute("title", isDark ? "Dark mode (GitHub) — switch to light" : "Light mode (Cream Green) — switch to dark");
             });
         }
-        syncThemeControls();
-        buttons.forEach(function (button) {
-            button.addEventListener("click", function () {
-                var current = root.getAttribute("data-theme") || "dark";
-                var next = order[(order.indexOf(current) + 1) % order.length];
+        syncSwitches();
+        switches.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
                 root.setAttribute("data-theme", next);
                 localStorage.setItem("algo-dna-theme", next);
-                syncThemeControls();
+                syncSwitches();
             });
         });
     })();
 </script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

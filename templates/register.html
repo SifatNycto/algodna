@@ -1,19 +1,88 @@
 {% extends "layout.html" %}
 {% block title %}Create profile{% endblock %}
+{% block main_class %}page-wrap-auth{% endblock %}
 {% block main %}
-<div class="auth-wrap">
-    <div class="eyebrow">START WITH YOUR OWN DATA</div>
-    <h1>Build your <span class="gradient-text">ALGO DNA.</span></h1>
-    <p class="muted">Create an account to track your practice and discover your patterns.</p>
-    <form method="post" class="panel auth-panel">
-        <label class="form-label">Username</label>
-        <input class="form-control mb-3" name="username" minlength="3" autocomplete="username" required autofocus>
-        <label class="form-label">Password</label>
-        <input class="form-control mb-3" type="password" name="password" minlength="6" autocomplete="new-password" required>
-        <label class="form-label">Confirm password</label>
-        <input class="form-control mb-4" type="password" name="confirmation" minlength="6" autocomplete="new-password" required>
-        <button class="btn btn-primary w-100">Create my profile</button>
-    </form>
-    <p class="muted text-center mt-3">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+<div class="auth-card-wrap">
+    <div class="panel auth-card">
+        <div class="auth-header">
+            <div class="auth-badge"><span class="auth-dot"></span>ALGO DNA · SETUP</div>
+            <h1>Create profile</h1>
+            <p class="auth-subtitle">Start tracking your problem-solving DNA.</p>
+        </div>
+        <form method="post" id="register-form">
+            <div class="auth-field">
+                <label class="form-label" for="reg-username">Username</label>
+                <input class="form-control" id="reg-username" name="username" value="{{ username or '' }}" minlength="3" maxlength="32" autocomplete="username" placeholder="3–32 characters" required autofocus>
+            </div>
+            <div class="auth-field">
+                <label class="form-label" for="reg-password">Password</label>
+                <div class="auth-input-wrap">
+                    <input class="form-control" id="reg-password" type="password" name="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters" required>
+                    <button type="button" class="pwd-toggle" data-target="reg-password" aria-label="Show password" title="Show password">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="auth-field">
+                <label class="form-label" for="reg-confirmation">Confirm password</label>
+                <div class="auth-input-wrap">
+                    <input class="form-control" id="reg-confirmation" type="password" name="confirmation" minlength="6" autocomplete="new-password" placeholder="Repeat password" required>
+                    <button type="button" class="pwd-toggle" data-target="reg-confirmation" aria-label="Show password" title="Show password">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                <div class="form-error" id="match-error" role="alert" hidden>Passwords do not match.</div>
+            </div>
+            <button class="btn btn-primary auth-submit mt-2" type="submit" id="register-submit">
+                <span>Create profile</span>
+                <span aria-hidden="true">→</span>
+            </button>
+        </form>
+        <div class="auth-footer">
+            Already registered? <a href="{{ url_for('login') }}">Sign in</a>
+        </div>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var pwd = document.getElementById("reg-password");
+        var confirmPwd = document.getElementById("reg-confirmation");
+        var matchError = document.getElementById("match-error");
+        var form = document.getElementById("register-form");
+        var submitBtn = document.getElementById("register-submit");
+
+        document.querySelectorAll(".pwd-toggle").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var target = document.getElementById(btn.getAttribute("data-target"));
+                var showing = target.type === "text";
+                target.type = showing ? "password" : "text";
+                btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+                btn.setAttribute("title", showing ? "Show password" : "Hide password");
+            });
+        });
+
+        function checkMatch() {
+            var mismatch = confirmPwd.value.length > 0 && pwd.value !== confirmPwd.value;
+            matchError.hidden = !mismatch;
+            return !mismatch;
+        }
+        pwd.addEventListener("input", checkMatch);
+        confirmPwd.addEventListener("input", checkMatch);
+
+        form.addEventListener("submit", function (event) {
+            if (!checkMatch()) {
+                event.preventDefault();
+                confirmPwd.focus();
+                return;
+            }
+            if (form.checkValidity()) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Creating…";
+            }
+        });
+    })();
+</script>
 {% endblock %}

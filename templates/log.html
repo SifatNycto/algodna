@@ -1,19 +1,214 @@
 {% extends "layout.html" %}
 {% block title %}Log practice{% endblock %}
 {% block main %}
-<div class="page-heading"><div class="eyebrow">CAPTURE THE PROCESS, NOT JUST THE RESULT</div><h1>Log a <span class="gradient-text">practice session.</span></h1><p class="muted">Honest records make your insights more useful. An unsuccessful attempt is still valuable data.</p></div>
-<form method="post" class="panel form-panel">
+<div class="page-heading">
+    <div class="eyebrow">CAPTURE THE PROCESS, NOT JUST THE RESULT</div>
+    <h1>Log a <span class="gradient-text">practice session.</span></h1>
+    <p class="muted">Honest records make your insights more useful. Tag every topic involved in the problem.</p>
+</div>
+<form method="post" class="panel form-panel" id="log-form" novalidate>
     <div class="row g-3">
-        <div class="col-md-8"><label class="form-label">Problem name *</label><input class="form-control" name="problem_name" placeholder="e.g. Two Sum" required></div>
-        <div class="col-md-4"><label class="form-label">Platform *</label><input class="form-control" name="platform" placeholder="Codeforces, LeetCode..." required></div>
-        <div class="col-md-6"><label class="form-label">Algorithm topic *</label><select class="form-select" name="topic" required><option value="">Choose a topic</option>{% for topic in topics %}<option>{{ topic }}</option>{% endfor %}</select></div>
-        <div class="col-md-3"><label class="form-label">Difficulty *</label><select class="form-select" name="difficulty" required><option value="">Choose</option>{% for level in ['Beginner','Easy','Medium','Hard'] %}<option>{{ level }}</option>{% endfor %}</select></div>
-        <div class="col-md-3"><label class="form-label">Outcome *</label><select class="form-select" name="result" required><option value="Solved">Solved</option><option value="Attempted">Attempted / not solved</option></select></div>
-        <div class="col-md-4"><label class="form-label">Total attempts *</label><input class="form-control" type="number" name="attempts_count" min="1" value="1" required></div>
-        <div class="col-md-4"><label class="form-label">Wrong attempts *</label><input class="form-control" type="number" name="wrong_attempts" min="0" value="0" required></div>
-        <div class="col-md-4"><label class="form-label" for="solved_at">Practice date *</label><input class="form-control" type="date" id="solved_at" name="solved_at" value="{{ today }}" max="{{ today }}" required></div>
-        <div class="col-12"><label class="form-label">What did you learn? (optional)</label><textarea class="form-control" name="notes" rows="3" placeholder="What approach worked? Where did you get stuck? What would you do differently?"></textarea></div>
+        <div class="col-md-8">
+            <label class="form-label" for="problem_name">Problem name *</label>
+            <input class="form-control" id="problem_name" name="problem_name" maxlength="160" placeholder="e.g. Two Sum" value="{{ form_data.problem_name }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="platform">Platform *</label>
+            <input class="form-control" id="platform" name="platform" maxlength="80" placeholder="Codeforces, LeetCode..." value="{{ form_data.platform }}" list="platform-suggestions" required>
+            <datalist id="platform-suggestions">
+                <option value="LeetCode"></option>
+                <option value="Codeforces"></option>
+                <option value="AtCoder"></option>
+                <option value="CodeChef"></option>
+                <option value="HackerRank"></option>
+                <option value="CSES"></option>
+                <option value="Beecrowd"></option>
+            </datalist>
+        </div>
+
+        <div class="col-12">
+            <div class="topic-picker-header">
+                <label class="form-label mb-0">Algorithm topics * <span class="muted fw-normal">(select one or more)</span></label>
+                <div class="topic-picker-meta">
+                    <span class="topic-count-badge {% if form_data.topics %}has-selection{% endif %}" id="topic-count">{{ form_data.topics|length }} selected</span>
+                    <button type="button" class="btn-link-subtle" id="clear-topics" {% if not form_data.topics %}hidden{% endif %}>Clear</button>
+                </div>
+            </div>
+            <div class="topic-grid" id="topic-grid" role="group" aria-label="Algorithm topics">
+                {% for topic in topics %}
+                <label class="topic-option">
+                    <input class="topic-checkbox" type="checkbox" name="topics" value="{{ topic }}" {% if topic in form_data.topics %}checked{% endif %}>
+                    <span class="topic-check" aria-hidden="true"></span>
+                    <span>{{ topic }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <div class="form-error" id="topic-error" role="alert" hidden>Please select at least one algorithm topic.</div>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label" for="difficulty">Difficulty *</label>
+            <select class="form-select" id="difficulty" name="difficulty" required>
+                <option value="">Choose difficulty</option>
+                {% for level in difficulties %}
+                <option value="{{ level }}" {% if form_data.difficulty == level %}selected{% endif %}>{{ level }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="result">Outcome *</label>
+            <select class="form-select" id="result" name="result" required>
+                <option value="Solved" {% if form_data.result == 'Solved' %}selected{% endif %}>Solved</option>
+                <option value="Attempted" {% if form_data.result == 'Attempted' %}selected{% endif %}>Attempted / not solved</option>
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label" for="attempts_count">Total attempts *</label>
+            <input class="form-control" type="number" id="attempts_count" name="attempts_count" min="1" max="10000" step="1" value="{{ form_data.attempts_count }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="wrong_attempts">Wrong attempts *</label>
+            <input class="form-control" type="number" id="wrong_attempts" name="wrong_attempts" min="0" max="10000" step="1" value="{{ form_data.wrong_attempts }}" required>
+            <div class="form-error" id="attempts-error" role="alert" hidden></div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="solved_at">Practice date *</label>
+            <input class="form-control" type="date" id="solved_at" name="solved_at" value="{{ form_data.solved_at }}" min="{{ min_date }}" max="{{ today }}" required>
+            <div class="date-row">
+                <button type="button" class="date-chip" data-date="{{ today }}">Today</button>
+                <button type="button" class="date-chip" data-date="{{ yesterday }}">Yesterday</button>
+                <span class="form-hint m-0 ms-auto">YYYY-MM-DD</span>
+            </div>
+            <div class="form-error" id="date-error" role="alert" hidden></div>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label" for="notes">What did you learn? <span class="muted fw-normal">(optional)</span></label>
+            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="2000" placeholder="What approach worked? Where did you get stuck? What would you do differently?">{{ form_data.notes }}</textarea>
+        </div>
     </div>
-    <div class="d-flex justify-content-end gap-2 mt-4"><a class="btn btn-quiet" href="{{ url_for('index') }}">Cancel</a><button class="btn btn-primary">Save practice record</button></div>
+    <div class="d-flex justify-content-end gap-2 mt-4">
+        <a class="btn btn-quiet" href="{{ url_for('index') }}">Cancel</a>
+        <button class="btn btn-primary" type="submit">Save practice record</button>
+    </div>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var form = document.getElementById("log-form");
+        var checkboxes = Array.from(document.querySelectorAll(".topic-checkbox"));
+        var topicGrid = document.getElementById("topic-grid");
+        var countBadge = document.getElementById("topic-count");
+        var clearBtn = document.getElementById("clear-topics");
+        var topicError = document.getElementById("topic-error");
+
+        var resultSelect = document.getElementById("result");
+        var attemptsInput = document.getElementById("attempts_count");
+        var wrongInput = document.getElementById("wrong_attempts");
+        var attemptsError = document.getElementById("attempts-error");
+
+        var dateInput = document.getElementById("solved_at");
+        var dateError = document.getElementById("date-error");
+        var dateChips = document.querySelectorAll(".date-chip");
+
+        function updateTopicCount() {
+            var count = checkboxes.filter(function (cb) { return cb.checked; }).length;
+            countBadge.textContent = count + " selected";
+            countBadge.classList.toggle("has-selection", count > 0);
+            clearBtn.hidden = count === 0;
+            if (count > 0) {
+                topicGrid.classList.remove("is-invalid");
+                topicError.hidden = true;
+            }
+            return count;
+        }
+
+        function validateAttempts() {
+            var total = parseInt(attemptsInput.value, 10);
+            var wrong = parseInt(wrongInput.value, 10);
+            var msg = "";
+            if (Number.isNaN(total) || total < 1) {
+                msg = "Total attempts must be at least 1.";
+            } else if (Number.isNaN(wrong) || wrong < 0) {
+                msg = "Wrong attempts cannot be negative.";
+            } else if (wrong > total) {
+                msg = "Wrong attempts cannot exceed total attempts.";
+            } else if (resultSelect.value === "Solved" && wrong >= total) {
+                msg = "Solved problems must have fewer wrong attempts than total attempts.";
+            }
+            attemptsError.textContent = msg;
+            attemptsError.hidden = !msg;
+            return !msg;
+        }
+
+        function validateDate() {
+            var value = dateInput.value.trim();
+            var minDate = dateInput.getAttribute("min");
+            var maxDate = dateInput.getAttribute("max");
+            var msg = "";
+            if (!value) {
+                msg = "Please pick a practice date.";
+            } else if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                msg = "Use a valid YYYY-MM-DD date.";
+            } else if ((minDate && value < minDate) || (maxDate && value > maxDate)) {
+                msg = "Date must be between " + minDate + " and " + maxDate + ".";
+            }
+            dateError.textContent = msg;
+            dateError.hidden = !msg;
+            return !msg;
+        }
+
+        checkboxes.forEach(function (cb) {
+            cb.addEventListener("change", updateTopicCount);
+        });
+        clearBtn.addEventListener("click", function () {
+            checkboxes.forEach(function (cb) { cb.checked = false; });
+            updateTopicCount();
+        });
+
+        dateChips.forEach(function (chip) {
+            chip.addEventListener("click", function () {
+                dateInput.value = chip.getAttribute("data-date");
+                validateDate();
+            });
+        });
+
+        [resultSelect, attemptsInput, wrongInput].forEach(function (el) {
+            el.addEventListener("input", validateAttempts);
+            el.addEventListener("change", validateAttempts);
+        });
+        dateInput.addEventListener("change", validateDate);
+        dateInput.addEventListener("input", function () {
+            if (dateInput.value) validateDate();
+        });
+
+        form.addEventListener("submit", function (event) {
+            var topicCount = updateTopicCount();
+            var topicsOk = topicCount > 0;
+            if (!topicsOk) {
+                topicGrid.classList.add("is-invalid");
+                topicError.hidden = false;
+            }
+            var attemptsOk = validateAttempts();
+            var dateOk = validateDate();
+            var nativeOk = form.checkValidity();
+
+            if (!topicsOk || !attemptsOk || !dateOk || !nativeOk) {
+                event.preventDefault();
+                if (!nativeOk) {
+                    form.reportValidity();
+                } else if (!topicsOk) {
+                    topicGrid.scrollIntoView({ behavior: "smooth", block: "center" });
+                } else if (!attemptsOk) {
+                    wrongInput.focus();
+                } else if (!dateOk) {
+                    dateInput.focus();
+                }
+            }
+        });
+    })();
+</script>
 {% endblock %}

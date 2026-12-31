@@ -11,6 +11,7 @@ ALGO DNA is a competitive programming practice tracker that turns personal probl
 - Dashboard statistics and recent activity
 - Topic and difficulty performance insights
 - Personalized, rule-based practice recommendations
+- Persistent profile details and private profile-picture uploads
 - Responsive light, dark, and ocean themes
 - Persistent theme preference
 - Data-isolated practice records for each user
@@ -23,6 +24,7 @@ ALGO DNA is a competitive programming practice tracker that turns personal probl
 - Jinja2 templates
 - Bootstrap 5
 - Vanilla JavaScript
+- Pillow for validating uploaded profile images
 - pytest
 
 SQLite is convenient for local development. It is not suitable as the sole persistent database for serverless production deployments such as Vercel. Production PostgreSQL support will be introduced separately before deployment credentials are configured.
@@ -123,6 +125,7 @@ The selected preference is stored in browser local storage. When no preference e
 ALGO DNA currently uses SQLite locally. The database schema contains:
 
 - `users`: account identity and password hash
+- profile fields and avatar image data attached to each `users` row
 - `attempts`: practice records owned by a user
 
 Foreign keys, user IDs, and parameterized queries isolate and protect practice records.
@@ -137,6 +140,10 @@ Before public deployment:
 6. Add CSRF and additional production hardening.
 
 Existing user data must not be deleted or overwritten during database migration. This migration requires explicit approval and production credentials.
+
+The app applies an additive, idempotent SQLite schema update for profile fields on startup. Profile pictures are validated PNG, JPEG, GIF, or WebP images up to 2 MB and stored as BLOBs on the authenticated user's existing account row. This is compatible with the local SQLite setup, but avatars will not persist across serverless instances until a persistent production database is configured.
+
+The current username/password registration does not collect email addresses. The profile therefore reports email as unavailable rather than displaying fabricated data or storing an unverified address.
 
 ## Deployment
 
@@ -156,8 +163,9 @@ Before deployment, set environment variables in the hosting platform and never c
 - Passwords are hashed before storage.
 - Practice queries are scoped by authenticated user ID.
 - SQL values use parameterized queries.
+- Profile changes require a session-bound CSRF token.
 - Secrets belong in environment variables.
-- Form CSRF protection and production cookie hardening are planned as the next security increment.
+- CSRF protection for the rest of the existing forms and production cookie hardening remain future work.
 
 ## Limitations
 

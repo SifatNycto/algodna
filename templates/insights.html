@@ -1,7 +1,11 @@
 {% extends "layout.html" %}
 {% block title %}Insights{% endblock %}
 {% block main %}
-<div class="page-heading"><div class="eyebrow">YOUR PATTERNS, MADE VISIBLE</div><h1>Practice <span class="gradient-text">insights.</span></h1><p class="muted">A snapshot of the records you have entered so far.</p></div>
+<div class="page-heading">
+    <div class="eyebrow">YOUR PATTERNS, MADE VISIBLE</div>
+    <h1>Practice <span class="gradient-text">insights.</span></h1>
+    <p class="muted">A snapshot of the records you have entered so far.</p>
+</div>
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3"><div class="panel metric"><span>Total records</span><strong>{{ analytics.total }}</strong></div></div>
     <div class="col-6 col-lg-3"><div class="panel metric"><span>Solved</span><strong>{{ analytics.solved }}</strong></div></div>
@@ -9,16 +13,100 @@
     <div class="col-6 col-lg-3"><div class="panel metric"><span>Wrong attempts</span><strong>{{ analytics.wrong }}</strong></div></div>
 </div>
 <div class="row g-4">
-    <div class="col-lg-7"><div class="section-heading"><div><div class="eyebrow">TOPIC BREAKDOWN</div><h2>Where you practise</h2></div></div><div class="panel p-4">
-    {% if analytics.topics %}{% for topic in analytics.topics %}
-        <div class="topic-row"><div class="d-flex justify-content-between"><strong>{{ topic.name }}</strong><span class="muted">{{ topic.solved }}/{{ topic.total }} solved ({{ topic.rate }}%)</span></div><div class="progress mt-2"><div class="progress-bar" style="width: {{ topic.rate }}%"></div></div><small class="muted">{{ topic.wrong }} wrong attempts · attention score {{ topic.struggle }}/100</small></div>
-    {% endfor %}{% else %}<p class="muted mb-0">No records yet. Add practice sessions to populate this page.</p>{% endif %}
-    </div></div>
-    <div class="col-lg-5"><div class="section-heading"><div><div class="eyebrow">DIFFICULTY PROFILE</div><h2>By level</h2></div></div><div class="panel p-4">
-    {% for level in analytics.difficulty %}
-        <div class="topic-row"><div class="d-flex justify-content-between"><strong>{{ level.name }}</strong><span class="muted">{{ level.total }} records · {{ level.rate }}% solved</span></div><div class="progress mt-2"><div class="progress-bar bar-alt" style="width: {{ level.rate }}%"></div></div></div>
-    {% endfor %}
-    </div></div>
+    <div class="col-lg-7">
+        <div class="section-heading"><div><div class="eyebrow">TOPIC BREAKDOWN</div><h2>Where you practice</h2></div></div>
+        <div class="panel p-4">
+        {% if analytics.topics %}
+            {% for topic in analytics.topics %}
+            <div class="topic-row">
+                <div class="d-flex justify-content-between gap-2">
+                    <strong>{{ topic.name }}</strong>
+                    <span class="muted small">{{ topic.solved }}/{{ topic.total }} solved ({{ topic.rate }}%)</span>
+                </div>
+                <div class="progress mt-2">
+                    <div class="progress-bar" role="progressbar" style="width: {{ topic.rate }}%" aria-valuenow="{{ topic.rate }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ topic.name }} solve rate"></div>
+                </div>
+                <small>{{ topic.wrong }} wrong attempts · attention score {{ topic.struggle }}/100</small>
+            </div>
+            {% endfor %}
+            {% if analytics.topic_mentions > analytics.total %}
+            <p class="tiny-note mt-3 mb-0">Problems with multiple checked topics contribute to each selected topic ({{ analytics.topic_mentions }} topic tags across {{ analytics.total }} unique problems).</p>
+            {% endif %}
+        {% else %}
+            <p class="muted mb-0">No records yet. Add practice sessions to populate this page.</p>
+        {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="section-heading"><div><div class="eyebrow">DIFFICULTY PROFILE</div><h2>By level</h2></div></div>
+        <div class="panel p-4">
+        {% for level in analytics.difficulty %}
+            <div class="topic-row">
+                <div class="d-flex justify-content-between gap-2">
+                    <strong>{{ level.name }}</strong>
+                    <span class="muted small">{{ level.total }} records · {{ level.rate }}% solved</span>
+                </div>
+                <div class="progress mt-2">
+                    <div class="progress-bar bar-alt" role="progressbar" style="width: {{ level.rate }}%" aria-valuenow="{{ level.rate }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ level.name }} solve rate"></div>
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+    </div>
 </div>
+
+<section id="history" class="mt-4">
+    <div class="section-heading">
+        <div><div class="eyebrow">ALL RECORDS</div><h2>Practice history</h2></div>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('log_attempt') }}">+ Log practice</a>
+    </div>
+    <div class="panel overflow-hidden">
+    {% if attempts %}
+        <div class="table-responsive">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Problem</th>
+                        <th>Topics</th>
+                        <th>Level</th>
+                        <th>Attempts</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in attempts %}
+                    <tr>
+                        <td>
+                            <strong class="d-block">{{ item.problem_name }}</strong>
+                            <span class="muted small">{{ item.platform }}</span>
+                            {% if item.notes %}<div class="history-notes">{{ item.notes }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <div class="chip-row mt-0">
+                                {% for tag in item.topics %}<span class="topic-chip">{{ tag }}</span>{% endfor %}
+                            </div>
+                        </td>
+                        <td>{{ item.difficulty }}</td>
+                        <td class="text-nowrap">{{ item.attempts_count }} total<br><span class="muted small">{{ item.wrong_attempts }} wrong</span></td>
+                        <td class="text-nowrap">{{ item.solved_at }}</td>
+                        <td><span class="status-pill {% if item.result == 'Solved' %}status-solved{% else %}status-attempted{% endif %}">{{ item.result }}</span></td>
+                        <td>
+                            <form method="post" action="{{ url_for('delete_attempt', attempt_id=item.id) }}" onsubmit="return confirm('Delete this practice record?');">
+                                <button type="submit" class="btn-icon-danger" title="Delete record" aria-label="Delete {{ item.problem_name }}">×</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted p-4 mb-0">No practice records logged yet.</p>
+    {% endif %}
+    </div>
+</section>
+
 <div class="callout mt-4"><strong>Interpretation matters.</strong> These metrics describe only the practice records you enter. They are indicators to help you reflect, not a formal measurement of intelligence or programming ability.</div>
 {% endblock %}

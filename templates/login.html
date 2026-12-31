@@ -1,17 +1,101 @@
 {% extends "layout.html" %}
 {% block title %}Log in{% endblock %}
+{% block main_class %}page-wrap-auth{% endblock %}
 {% block main %}
-<div class="auth-wrap">
-    <div class="eyebrow">YOUR PERSONAL PROBLEM-SOLVING PROFILE</div>
-    <h1>Welcome <span class="gradient-text">back.</span></h1>
-    <p class="muted">Continue building a clearer picture of how you solve problems.</p>
-    <form method="post" class="panel auth-panel">
-        <label class="form-label">Username</label>
-        <input class="form-control mb-3" name="username" autocomplete="username" required autofocus>
-        <label class="form-label">Password</label>
-        <input class="form-control mb-4" type="password" name="password" autocomplete="current-password" required>
-        <button class="btn btn-primary w-100">Log in to ALGO DNA</button>
-    </form>
-    <p class="muted text-center mt-3">New here? <a href="{{ url_for('register') }}">Create your profile</a></p>
+<div class="auth-card-wrap">
+    <div class="panel auth-card">
+        <div class="auth-header">
+            <div class="auth-badge"><span class="auth-dot"></span>ALGO DNA · ACCESS</div>
+            <h1>Sign in</h1>
+            <p class="auth-subtitle">Resume your coding pattern tracker.</p>
+        </div>
+        <form method="post" id="login-form">
+            <div class="auth-field">
+                <label class="form-label" for="login-username">Username</label>
+                <input class="form-control" id="login-username" name="username" value="{{ username or '' }}" autocomplete="username" placeholder="Enter your username" required autofocus>
+            </div>
+            <div class="auth-field">
+                <label class="form-label" for="login-password">Password</label>
+                <div class="auth-input-wrap">
+                    <input class="form-control" id="login-password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+                    <button type="button" class="pwd-toggle" data-target="login-password" aria-label="Show password" title="Show password">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                <div class="caps-hint" id="login-caps" hidden>Caps Lock is on.</div>
+            </div>
+            <div class="auth-meta-row">
+                <label class="remember-check">
+                    <input type="checkbox" id="remember-username">
+                    <span>Remember username</span>
+                </label>
+            </div>
+            <button class="btn btn-primary auth-submit" type="submit" id="login-submit">
+                <span>Sign in</span>
+                <span aria-hidden="true">→</span>
+            </button>
+        </form>
+        <div class="auth-footer">
+            New to ALGO DNA? <a href="{{ url_for('register') }}">Create profile</a>
+        </div>
+    </div>
+    <div class="auth-trust">
+        <span>PRIVATE SESSIONS</span>
+        <span>·</span>
+        <span>HASHED AUTH</span>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var userInput = document.getElementById("login-username");
+        var pwdInput = document.getElementById("login-password");
+        var rememberBox = document.getElementById("remember-username");
+        var capsHint = document.getElementById("login-caps");
+        var form = document.getElementById("login-form");
+        var submitBtn = document.getElementById("login-submit");
+
+        var savedUser = localStorage.getItem("algo-dna-last-username");
+        if (savedUser && !userInput.value) {
+            userInput.value = savedUser;
+            rememberBox.checked = true;
+            pwdInput.focus();
+        } else if (savedUser && userInput.value === savedUser) {
+            rememberBox.checked = true;
+        }
+
+        document.querySelectorAll(".pwd-toggle").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var target = document.getElementById(btn.getAttribute("data-target"));
+                var showing = target.type === "text";
+                target.type = showing ? "password" : "text";
+                btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+                btn.setAttribute("title", showing ? "Show password" : "Hide password");
+            });
+        });
+
+        function checkCaps(event) {
+            if (event.getModifierState) {
+                capsHint.hidden = !event.getModifierState("CapsLock");
+            }
+        }
+        pwdInput.addEventListener("keydown", checkCaps);
+        pwdInput.addEventListener("keyup", checkCaps);
+        pwdInput.addEventListener("blur", function () { capsHint.hidden = true; });
+
+        form.addEventListener("submit", function () {
+            if (rememberBox.checked && userInput.value.trim()) {
+                localStorage.setItem("algo-dna-last-username", userInput.value.trim());
+            } else {
+                localStorage.removeItem("algo-dna-last-username");
+            }
+            if (form.checkValidity()) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Signing in…";
+            }
+        });
+    })();
+</script>
 {% endblock %}
