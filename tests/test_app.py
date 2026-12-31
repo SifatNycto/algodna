@@ -238,6 +238,49 @@ def test_stale_session_redirects_to_login(client):
     assert res.headers["Location"].endswith("/login")
 
 
+def test_postgres_connection_converts_parameter_placeholders():
+    class RecordingConnection:
+        def execute(self, query, parameters):
+            return query, parameters
+
+    connection = app_module.PostgresConnection(RecordingConnection())
+    query, parameters = connection.execute(
+        "SELECT * FROM users WHERE id = ? AND username = ?",
+        (7, "solver"),
+    )
+
+    assert query == "SELECT * FROM users WHERE id = %s AND username = %s"
+    assert parameters == (7, "solver")
+
+
+def test_vercel_requires_a_persistent_database_url(monkeypatch):
+    monkeypatch.setattr(app_module, "DATABASE_URL", "")
+    monkeypatch.setenv("VERCEL", "1")
+
+    with pytest.raises(RuntimeError, match="DATABASE_URL must be configured on Vercel"):
+        app_module.get_db()
+
+
+def test_registration_reports_database_write_failure_safely(client, monkeypatch):
+    class FailedTransaction:
+        def __enter__(self):
+            raise app_module.sqlite3.OperationalError("database is read-only")
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    monkeypatch.setattr(app_module, "db_connection", FailedTransaction)
+    response = client.post("/register", data={
+        "username": "new-user",
+        "password": "secret123",
+        "confirmation": "secret123",
+    })
+
+    assert response.status_code == 200
+    assert b"Sign up is temporarily unavailable" in response.data
+    assert b"database is read-only" not in response.data
+
+
 def test_backfill_legacy_single_topic_rows(client):
     with app_module.db_connection() as db:
         db.execute("""

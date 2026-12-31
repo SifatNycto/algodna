@@ -20,14 +20,14 @@ ALGO DNA is a competitive programming practice tracker that turns personal probl
 
 - Python 3
 - Flask
-- SQLite for local development
+- SQLite for local development; PostgreSQL for persistent production storage
 - Jinja2 templates
 - Bootstrap 5
 - Vanilla JavaScript
 - Pillow for validating uploaded profile images
 - pytest
 
-SQLite is convenient for local development. It is not suitable as the sole persistent database for serverless production deployments such as Vercel. Production PostgreSQL support will be introduced separately before deployment credentials are configured.
+SQLite is convenient for local development. Vercel deployments require a managed PostgreSQL database because serverless function filesystems are not persistent.
 
 ## Project Structure
 
@@ -122,7 +122,7 @@ The selected preference is stored in browser local storage. When no preference e
 
 ## Database Notes
 
-ALGO DNA currently uses SQLite locally. The database schema contains:
+ALGO DNA uses SQLite locally and PostgreSQL when `DATABASE_URL` is set. The schema contains:
 
 - `users`: account identity and password hash
 - profile fields and avatar image data attached to each `users` row
@@ -130,18 +130,16 @@ ALGO DNA currently uses SQLite locally. The database schema contains:
 
 Foreign keys, user IDs, and parameterized queries isolate and protect practice records.
 
-Before public deployment:
+To deploy on Vercel:
 
-1. Provision a managed PostgreSQL database.
-2. Add `DATABASE_URL` to the production environment.
-3. Export and review existing SQLite data.
-4. Run a verified, transactional migration.
-5. Configure a secure `SECRET_KEY`.
-6. Add CSRF and additional production hardening.
+1. Provision a managed PostgreSQL database (for example Neon or Supabase).
+2. Copy its TLS-enabled connection URL into Vercel Project Settings → Environment Variables as `DATABASE_URL`.
+3. Set a long, random `SECRET_KEY` in the same Vercel environment.
+4. Redeploy after setting the variables.
 
-Existing user data must not be deleted or overwritten during database migration. This migration requires explicit approval and production credentials.
+The app creates the required PostgreSQL tables and additive profile columns at startup. A new PostgreSQL database starts empty. Existing SQLite records are not automatically copied; review and approve a separate transactional data migration before switching users or production traffic. Do not delete the SQLite file while it contains records.
 
-The app applies an additive, idempotent SQLite schema update for profile fields on startup. Profile pictures are validated PNG, JPEG, GIF, or WebP images up to 2 MB and stored as BLOBs on the authenticated user's existing account row. This is compatible with the local SQLite setup, but avatars will not persist across serverless instances until a persistent production database is configured.
+The app applies an additive, idempotent schema update on startup. Profile pictures are validated PNG, JPEG, GIF, or WebP images up to 2 MB and stored as BLOBs on the authenticated user's existing account row. They persist with either local SQLite or production PostgreSQL.
 
 The current username/password registration does not collect email addresses. The profile therefore reports email as unavailable rather than displaying fabricated data or storing an unverified address.
 
@@ -154,7 +152,7 @@ Required environment variables:
 | Variable | Purpose |
 |---|---|
 | `SECRET_KEY` | Signs Flask sessions and should be unique, random, and private |
-| `DATABASE_URL` | Production PostgreSQL connection URL; to be added with managed database support |
+| `DATABASE_URL` | Optional locally (SQLite is used when unset); required on Vercel and must be a TLS-enabled PostgreSQL URL |
 
 Before deployment, set environment variables in the hosting platform and never commit them to the repository.
 
