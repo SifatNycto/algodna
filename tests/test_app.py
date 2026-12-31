@@ -100,7 +100,7 @@ def test_log_multiple_topics_and_analytics_do_not_double_count_total(client):
     res = c.post("/log", data={
         "problem_name": "Container With Most Water",
         "platform": "LeetCode",
-        "topics": ["Arrays", "Two Pointers", "Greedy"],
+        "topics": ["Arrays", "Two Pointers", "Greedy", "Math"],
         "difficulty": "Medium",
         "result": "Solved",
         "attempts_count": "3",
@@ -118,16 +118,16 @@ def test_log_multiple_topics_and_analytics_do_not_double_count_total(client):
         linked = [
             r["topic"] for r in db.execute("SELECT topic FROM attempt_topics ORDER BY topic").fetchall()
         ]
-    assert attempt["topic"] == "Arrays, Two Pointers, Greedy"
-    assert linked == ["Arrays", "Greedy", "Two Pointers"]
+    assert attempt["topic"] == "Arrays, Two Pointers, Greedy, Math"
+    assert linked == ["Arrays", "Greedy", "Math", "Two Pointers"]
 
     rows = app_module.fetch_attempts(1)
     analytics = app_module.build_analytics(rows)
     assert analytics["total"] == 1
     assert analytics["solved"] == 1
     assert analytics["wrong"] == 2
-    assert analytics["topic_mentions"] == 3
-    assert {t["name"] for t in analytics["topics"]} == {"Arrays", "Two Pointers", "Greedy"}
+    assert analytics["topic_mentions"] == 4
+    assert {t["name"] for t in analytics["topics"]} == {"Arrays", "Two Pointers", "Greedy", "Math"}
 
 
 def test_log_requires_valid_topics(client):

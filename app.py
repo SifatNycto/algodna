@@ -24,7 +24,7 @@ DATABASE_INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
 TOPICS = [
     "Arrays", "Strings", "Implementation", "Sorting", "Searching", "Two Pointers",
     "Binary Search", "Recursion", "Backtracking", "Greedy", "Brute Force",
-    "Dynamic Programming", "Graphs", "Trees", "Number Theory",
+    "Dynamic Programming", "Graphs", "Trees", "Math", "Number Theory",
     "Bit Manipulation", "Data Structures", "Other",
 ]
 DIFFICULTIES = ["Beginner", "Easy", "Medium", "Hard"]
