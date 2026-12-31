@@ -242,17 +242,12 @@ h3 {
     font-size: 1.02rem;
 }
 
-.brand-mark {
-    display: inline-grid;
-    place-items: center;
+.brand-logo {
     width: 30px;
     height: 30px;
-    border-radius: 9px;
-    background: var(--brand-bg);
-    color: #ffffff;
-    font-size: 0.92rem;
-    font-weight: 800;
+    object-fit: contain;
     margin-right: 8px;
+    flex-shrink: 0;
 }
 
 .brand-accent {

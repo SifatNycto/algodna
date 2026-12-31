@@ -30,6 +30,17 @@ def auth_client(client):
     return client
 
 
+def test_brand_logo_and_favicon_are_served(client):
+    page = client.get("/login")
+    assert b'rel="icon" type="image/png" sizes="512x512" href="/static/algodna.png"' in page.data
+    assert b'class="brand-logo" src="/static/algodna.png" alt=""' in page.data
+
+    logo = client.get("/static/algodna.png")
+    assert logo.status_code == 200
+    assert logo.mimetype == "image/png"
+    assert logo.data.startswith(b"\x89PNG\r\n\x1a\n")
+
+
 def test_log_missing_date_returns_validation_response(client):
     response = auth_client(client).post("/log", data={
         "problem_name": "Two Sum",
