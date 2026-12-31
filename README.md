@@ -1,127 +1,167 @@
 # ALGO DNA
 
-#### Video Demo: https://youtu.be/UXdP4L0CPZw
+**Decode Your Thinking. Engineer Your Progress.**
 
-#### GitHub Repository: https://github.com/SifatNycto/algodna
-
-## Description
-
-ALGO DNA is a web-based programming practice tracker designed for competitive programmers who want to understand their problem-solving habits and improve through consistent practice.
-
-When preparing for programming contests, simply counting the number of problems solved does not provide a complete picture of a programmer's progress. It is also important to understand which topics are difficult, how frequently problems require multiple attempts, and where additional practice is needed. ALGO DNA addresses this by allowing users to record their problem-solving activities and transform those records into a personal learning profile.
-
-The main idea behind ALGO DNA is to connect practice tracking with performance analysis. Users can record problems along with their platform, topic, difficulty, result, number of attempts, wrong attempts, practice date, and optional notes. The application analyzes these records to generate useful performance summaries and identify topics that may require more attention. Instead of providing the same study plan to everyone, ALGO DNA generates practice suggestions based on each user's recorded activity.
+ALGO DNA is a competitive programming practice tracker that turns personal problem-solving records into clear progress insights, topic analysis, and a rule-based practice roadmap.
 
 ## Features
 
-### 1. User Authentication
+- Secure username and password authentication
+- Practice logging with platform, topic, difficulty, result, attempts, wrong attempts, date, and notes
+- Dashboard statistics and recent activity
+- Topic and difficulty performance insights
+- Personalized, rule-based practice recommendations
+- Responsive light, dark, and ocean themes
+- Persistent theme preference
+- Data-isolated practice records for each user
 
-ALGO DNA provides user registration, login, and logout functionality. Passwords are stored as securely generated password hashes rather than plain text. Each practice record is associated with the account that created it, ensuring that users see their own practice history and performance information. Routes containing personal practice data require an authenticated session.
+## Technology
 
-### 2. Practice Logging
+- Python 3
+- Flask
+- SQLite for local development
+- Jinja2 templates
+- Bootstrap 5
+- Vanilla JavaScript
+- pytest
 
-The Log Practice page allows users to record their programming activities. Each entry includes the problem name, programming platform, topic, difficulty level, result, total attempts, wrong attempts, practice date, and optional notes.
+SQLite is convenient for local development. It is not suitable as the sole persistent database for serverless production deployments such as Vercel. Production PostgreSQL support will be introduced separately before deployment credentials are configured.
 
-The application validates required fields and checks whether attempt counts are valid before saving a record. This helps maintain consistent data for the performance analysis.
+## Project Structure
 
-### 3. Dashboard
-
-The Dashboard provides a quick overview of a user's programming practice. It displays the total number of recorded problems, solved and attempted counts, success rate, recent activity, and priority topics.
-
-The purpose of the dashboard is to make progress easier to understand and help users identify what they should focus on next.
-
-### 4. Performance Insights
-
-The Insights page analyzes practice records by topic and difficulty. It calculates topic-based solve rates and considers wrong attempts when estimating which topics may require more attention. It also provides performance summaries for different difficulty levels.
-
-These insights help users recognize their strengths and weaknesses instead of relying only on the total number of problems they have solved.
-
-### 5. Personalized Practice Roadmap
-
-The My Roadmap page generates practice suggestions using the user's recorded performance. Topics are ranked according to their solve rates, activity volume, and wrong-attempt patterns.
-
-For example, a topic with very little recorded activity may receive a foundation-building recommendation. A topic with a low solve rate may receive suggestions to review its core concepts and practise with guided and independent problems. This makes the roadmap responsive to the user's progress.
-
-## Technologies Used
-
-- **Python:** Main programming language used for application logic.
-- **Flask:** Web framework responsible for routing, sessions, form handling, and page rendering.
-- **SQLite:** Lightweight relational database for storing user accounts and practice records.
-- **HTML:** Structure of the application's web pages.
-- **CSS:** Styling and visual presentation of the user interface.
-- **Jinja:** Template engine used to render dynamic content.
-
-## Implementation and Design Choices
-
-The application is built using Python and Flask. Flask handles application routes, form submissions, authentication sessions, and rendering the HTML templates. SQLite was selected as the database because it is lightweight and does not require a separate database server, making it suitable for a small educational web application.
-
-The database contains two main tables: `users` and `attempts`. The users table stores account information, while the attempts table stores practice records and connects each record to its owner through a foreign key. Parameterized SQL queries are used when interacting with the database. Password hashing and verification are handled using Werkzeug's security utilities.
-
-One important design decision was to generate practice recommendations from each user's actual records instead of displaying a fixed roadmap. The recommendation system uses understandable, rule-based logic based on topic performance, problem-solving activity, and wrong attempts. It does not claim to use machine learning or predict a user's future performance. This approach keeps the system simple, transparent, and relevant to its main purpose.
-
-## Project Files
-
-The project is organized into the following files and directories:
-
-- **`app.py`** — The main Flask application. It initializes the database, handles user registration and login, protects authenticated routes, saves and deletes practice records, calculates performance analytics, and generates roadmap suggestions.
-- **`requirements.txt`** — Contains the Python dependencies required to run the application.
-- **`static/styles.css`** — Contains the CSS rules used to style the application's interface and page components.
-- **`templates/layout.html`** — Defines the shared HTML layout used by the other pages.
-- **`templates/register.html`** — Contains the user registration interface.
-- **`templates/login.html`** — Contains the login interface.
-- **`templates/dashboard.html`** — Displays the user's practice statistics, recent activity, and priority topics.
-- **`templates/log.html`** — Provides the form for recording programming practice sessions.
-- **`templates/insights.html`** — Displays topic-based and difficulty-based performance analysis.
-- **`templates/roadmap.html`** — Displays practice recommendations generated from the user's recorded activity.
-
-The SQLite database file, `algodna.db`, is initialized automatically by the application. It does not need to be created manually.
-
-## How to Run the Project
-
-To run ALGO DNA locally, Python must be installed on your computer.
-
-First, open a terminal in the project directory and create a virtual environment:
-
-```bash
-python -m venv .venv
+```text
+app.py                 Flask application and routes
+static/styles.css      Design system and responsive themes
+templates/             Jinja pages and shared layout
+tests/                 Automated application tests
+requirements.txt       Python dependencies
+.env.example           Example environment configuration
+.gitignore             Generated, local, and secret files excluded from Git
+algodna.db             Local SQLite database, ignored and not for production
 ```
 
-Activate the virtual environment.
+## Local Setup
 
-**Windows PowerShell:**
+### 1. Create a virtual environment
 
 ```powershell
-.venv\Scripts\Activate.ps1
+cd D:\algodna
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux:**
+### 2. Install dependencies
 
-```bash
-source .venv/bin/activate
-```
-
-Install the required dependencies:
-
-```bash
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Start the Flask development server:
+### 3. Configure the environment
 
-```bash
+Copy the example file and create a long, private secret:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set `SECRET_KEY` to a random value in `.env`. For a local shell, a temporary secret can be generated with:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Do not commit `.env` or database credentials.
+
+### 4. Run the development server
+
+```powershell
 flask --app app run --debug
 ```
 
-Open the local address printed in the terminal, usually `http://127.0.0.1:5000`, in your web browser.
+Open <http://127.0.0.1:5000>.
 
-Register an account, log some programming practice sessions, and explore the Dashboard, Insights, and My Roadmap pages.
+The first run initializes `algodna.db` locally. It will not be tracked by Git.
 
-## Limitations and Future Improvements
+## Testing
 
-ALGO DNA is an academic learning project and is not intended to be a production-ready service. It currently uses a local SQLite database and a rule-based recommendation system. Before deploying the application publicly, the default Flask `SECRET_KEY` must be replaced with a secure environment-based value.
+Run the automated test suite from the project directory:
 
-Possible future improvements include graphical progress visualizations, practice-history filtering, data export, integration with competitive programming platforms, and more flexible roadmap recommendations.
+```powershell
+pytest
+```
 
-## Acknowledgment
+Useful targeted testing:
 
-ALGO DNA was developed as my CS50x Final Project. AI-based tools were used as development assistance during parts of the project. The implementation and design decisions should be understood and reviewed by the developer, with AI assistance disclosed in the relevant source-code comments in accordance with CS50x final project guidelines.
+```powershell
+pytest tests/test_app.py -v
+```
+
+### Manual smoke test
+
+1. Register a new account.
+2. Log in.
+3. Open **Log practice**.
+4. Enter a valid practice date using the browser date picker.
+5. Submit the record and confirm the redirect to the dashboard.
+6. Verify the total, solved status, recent activity, insights, and roadmap.
+7. Submit empty or malformed date values and confirm they display an inline-style flash error instead of HTTP 500.
+8. Log out and verify protected dashboard, log, insights, and roadmap routes require login.
+
+## Theme Selection
+
+The theme control cycles through:
+
+- Light
+- Dark
+- Ocean
+
+The selected preference is stored in browser local storage. When no preference exists, the system color scheme is used on the first visit.
+
+## Database Notes
+
+ALGO DNA currently uses SQLite locally. The database schema contains:
+
+- `users`: account identity and password hash
+- `attempts`: practice records owned by a user
+
+Foreign keys, user IDs, and parameterized queries isolate and protect practice records.
+
+Before public deployment:
+
+1. Provision a managed PostgreSQL database.
+2. Add `DATABASE_URL` to the production environment.
+3. Export and review existing SQLite data.
+4. Run a verified, transactional migration.
+5. Configure a secure `SECRET_KEY`.
+6. Add CSRF and additional production hardening.
+
+Existing user data must not be deleted or overwritten during database migration. This migration requires explicit approval and production credentials.
+
+## Deployment
+
+Vercel or another serverless platform may host Flask when a persistent PostgreSQL database is configured. Do not point production at `algodna.db`.
+
+Required environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Signs Flask sessions and should be unique, random, and private |
+| `DATABASE_URL` | Production PostgreSQL connection URL; to be added with managed database support |
+
+Before deployment, set environment variables in the hosting platform and never commit them to the repository.
+
+## Security Notes
+
+- Passwords are hashed before storage.
+- Practice queries are scoped by authenticated user ID.
+- SQL values use parameterized queries.
+- Secrets belong in environment variables.
+- Form CSRF protection and production cookie hardening are planned as the next security increment.
+
+## Limitations
+
+- Roadmap recommendations use transparent rule-based logic, not machine learning.
+- SQLite is local-only and unsuitable for persistent serverless storage.
+- Practice history filtering and editing are not yet implemented.
+- External charts and data visualizations are not yet integrated.

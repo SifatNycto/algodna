@@ -233,10 +233,7 @@ def log_attempt():
         difficulty = request.form.get("difficulty", "")
         result = request.form.get("result", "")
         notes = request.form.get("notes", "").strip()
-        solved_at = datetime.strptime(
-            request.form.get("solved_at", "").strip(),
-            "%d-%m-%Y"
-        ).date().isoformat()
+        solved_at_value = request.form.get("solved_at", "").strip()
 
         try:
             attempts_count = int(request.form.get("attempts_count", ""))
@@ -245,8 +242,20 @@ def log_attempt():
             flash("Attempts and wrong attempts must be whole numbers.", "danger")
             return render_template("log.html", topics=topics, today=date.today().isoformat())
 
-        if not all([problem, platform, topic, difficulty, result, solved_at]):
+        solved_at = None
+        date_error = False
+        if solved_at_value:
+            try:
+                solved_at = datetime.strptime(solved_at_value, "%Y-%m-%d").date()
+                if solved_at > date.today():
+                    date_error = True
+            except ValueError:
+                date_error = True
+
+        if not all([problem, platform, topic, difficulty, result, solved_at_value]):
             flash("Please complete all required fields.", "danger")
+        elif date_error:
+            flash("Please enter a valid practice date that is not in the future.", "danger")
         elif difficulty not in ["Beginner", "Easy", "Medium", "Hard"]:
             flash("Choose a valid difficulty.", "danger")
         elif result not in ["Solved", "Attempted"]:
@@ -255,7 +264,6 @@ def log_attempt():
             flash("Attempts must be at least 1; wrong attempts must be zero or more and less than total attempts.", "danger")
         else:
             try:
-                datetime.strptime(solved_at, "%Y-%m-%d")
                 with get_db() as db:
                     db.execute("""
                         INSERT INTO attempts
@@ -264,12 +272,12 @@ def log_attempt():
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         current_user_id(), problem, platform, topic, difficulty,
-                        result, attempts_count, wrong_attempts, notes, solved_at
+                        result, attempts_count, wrong_attempts, notes, solved_at.isoformat()
                     ))
                 flash("Problem added to your learning DNA.", "success")
                 return redirect(url_for("index"))
-            except ValueError:
-                flash("Please enter a valid date.", "danger")
+            except sqlite3.DatabaseError:
+                flash("We could not save this practice record. Please try again.", "danger")
 
     return render_template("log.html", topics=topics, today=date.today().isoformat())
 
