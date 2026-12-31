@@ -253,6 +253,25 @@ def test_postgres_connection_converts_parameter_placeholders():
     assert parameters == (7, "solver")
 
 
+def test_postgres_connection_executes_batches_with_a_cursor():
+    class RecordingCursor:
+        def executemany(self, query, parameters):
+            return query, parameters
+
+    class RecordingConnection:
+        def cursor(self):
+            return RecordingCursor()
+
+    connection = app_module.PostgresConnection(RecordingConnection())
+    query, parameters = connection.executemany(
+        "INSERT INTO attempt_topics (attempt_id, topic) VALUES (?, ?)",
+        [(7, "Arrays"), (7, "Graphs")],
+    )
+
+    assert query == "INSERT INTO attempt_topics (attempt_id, topic) VALUES (%s, %s)"
+    assert parameters == [(7, "Arrays"), (7, "Graphs")]
+
+
 def test_vercel_requires_a_persistent_database_url(monkeypatch):
     monkeypatch.setattr(app_module, "DATABASE_URL", "")
     monkeypatch.setenv("VERCEL", "1")

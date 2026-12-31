@@ -60,7 +60,7 @@ class PostgresConnection:
         return self.connection.execute(self._adapt_query(query), parameters)
 
     def executemany(self, query, parameters):
-        return self.connection.executemany(self._adapt_query(query), parameters)
+        return self.connection.cursor().executemany(self._adapt_query(query), parameters)
 
     def commit(self):
         self.connection.commit()
